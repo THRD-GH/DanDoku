@@ -16,6 +16,7 @@ function playPath(repo: string, query = ""): string {
 const SUDOKU = "THRD-GH/SodukuCombined";
 const KILLER = "THRD-GH/KillerSoduku";
 const SOLDUKU = "THRD-GH/Solduku";
+const KAKURO = "THRD-GH/Kakuro";
 
 // Real puzzles, lifted from the games' own generators rather than drawn by
 // hand: S4-128, XJ5-27 and K6-104 are the ids shown on the cards, and each was
@@ -30,12 +31,18 @@ const jigsawColour=[0,1,0,1,2,3,0,3,0];
 const killerCage=[11,21,21,2,2,18,18,18,4,11,11,21,2,2,2,25,18,4,20,20,5,1,1,2,25,19,4,6,6,5,5,1,23,25,19,4,6,9,12,12,17,23,15,15,4,6,9,12,12,17,23,7,7,4,8,8,12,0,0,10,10,7,16,22,8,14,14,14,10,24,24,16,22,22,13,13,3,3,3,3,3];
 const killerSum=[17,14,0,30,0,19,0,0,26,0,0,0,0,0,0,17,0,0,7,0,14,14,0,0,0,12,0,21,0,0,0,0,17,0,0,0,0,15,20,0,11,0,9,0,0,0,0,0,0,0,0,14,0,0,16,0,0,9,0,9,0,0,17,12,0,17,0,0,0,13,0,0,0,0,14,0,21,0,0,0,0];
 const soldukuGivens=[0,6,5,0,0,0,0,8,3,0,0,0,0,0,0,0,0,4,0,0,0,0,0,8,0,9,0,2,0,8,0,0,0,0,0,0,5,0,0,2,0,0,7,0,0,0,1,0,0,4,0,0,0,0,1,0,7,0,0,9,8,0,0,4,8,0,5,0,3,1,0,0,0,0,0,0,0,6,0,0,0];
+// KAS1-1, the first white belt on Kakuro's 9x9, straight from its generator:
+// "#" is a plain black square, "across,down" a clue cell carrying one or both
+// totals, "" an empty answer cell and a digit one already written in. The 23
+// across is filled in as a player would have it, the rest left to solve.
+const kakuroBoard=["#","#","#",",10",",15",",9","#",",10",",11","#",",8","23,7","8","9","6","4,14","","","44,","","","","","","","","","3,","","","#",",17","4,9","","","#","#","#",",19","23,14","","","","","#","#","17,","","","","","#",",14",",4","#","5,13","","",",14",",5","12,17","","","38,","","","","","","","","","17,","","","20,","","","","#","#"];
 
 const games = [
   { id:"classic", url:playPath(SUDOKU,"?v=S"), eyebrow:"The timeless original", title:"Classic Sudoku", description:"Rows, columns and 3×3 boxes—the familiar game, presented cleanly with measured difficulty and useful technique-based hints.", meta:"Classic play · White belt through to 1st Dan", accent:"classic" },
   { id:"variants", url:playPath(SUDOKU,"?v=XJ"), eyebrow:"The original, remixed", title:"Sudoku Variants", description:"Mix X, Jigsaw, Hyper, Percent and Colour rules in any combination. Every puzzle is generated for you and proven unique.", meta:"32 combinations · White belt through to 1st Dan", accent:"coral" },
   { id:"killer", url:playPath(KILLER), eyebrow:"Arithmetic meets logic", title:"Killer Sudoku", description:"No given digits—only dashed cages and their sums. Work from small combinations to satisfying 45-rule breakthroughs.", meta:"8,200 puzzles · White belt through to 1st Dan", accent:"blue" },
   { id:"solduku", url:playPath(SOLDUKU), eyebrow:"Solitaire meets Sudoku", title:"Solduku", description:"Deal number cards into a real Sudoku grid. Park awkward cards, spend wild jokers and chase suit flushes for bonus points.", meta:"Shareable deals · White belt through to 1st Dan", accent:"gold" },
+  { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"No sudoku boxes at all—just runs of digits and the totals they add up to, with no repeats inside a run. The combination table does the arithmetic so you can do the thinking.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" },
 ];
 
 // Which sides of cell i sit on the boundary of its group, so a region or cage
@@ -52,6 +59,14 @@ function edges(group:number[],i:number):string{
 // (excluding the two corners, which belong to the leading one).
 const onDiagonal=(i:number)=>i%10===0||(i%8===0&&i!==0&&i!==80);
 
+
+// A clue cell carries the across total above the diagonal and the down
+// total below it, which is the one detail that says kakuro at a glance.
+function KakuroCell({value}:{value:string}){
+  if(value==="#") return <i className="blk"/>;
+  if(value.includes(",")){const [across,down]=value.split(",");return <i className="blk clued">{across&&<b>{across}</b>}{down&&<em>{down}</em>}</i>}
+  return <i className={value?"given":""}>{value}</i>;
+}
 function PlayingCard({rank,suit,className=""}:{rank:string;suit:string;className?:string}){
   const pipPositions:Record<string,number[]>={"2":[1,7],"3":[1,4,7],"4":[0,2,6,8],"5":[0,2,4,6,8]};
   return <i className={className}><span className="card-index"><b>{rank}</b><em>{suit}</em></span><span className="pip-field">{Array.from({length:9},(_,i)=><em key={i}>{pipPositions[rank]?.includes(i)?suit:""}</em>)}</span><span className="card-index card-index-bottom"><b>{rank}</b><em>{suit}</em></span></i>
@@ -59,6 +74,7 @@ function PlayingCard({rank,suit,className=""}:{rank:string;suit:string;className
 function GamePreview({game,compact=false}:{game:(typeof games)[number];compact?:boolean}){
   if(game.id==="killer") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>K6-104</span><b>★★★★★☆</b></div><div className="real-board killer-real">{killerCage.map((_,i)=><i key={i} className={edges(killerCage,i)} data-sum={killerSum[i]||""}></i>)}</div><div className="preview-bottom"><span>Undo</span><span>Hint</span><span>Sum</span></div></div>;
   if(game.id==="solduku") {const cardsOnDisplay=5;const cardsInDrawPile=Math.max(0,soldukuGivens.filter(n=>!n).length-cardsOnDisplay);return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>DEAL 3-18</span><b>1,240 PTS</b></div><div className="solduku-scene"><div className="real-board solduku-real">{soldukuGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="freecell"><PlayingCard rank="3" suit="♣" className="club"/></div><div className="drawpile"><b>{cardsInDrawPile}</b></div><div className="real-hand"><PlayingCard rank="2" suit="♠" className="spade"/><PlayingCard rank="4" suit="♥" className="heart"/><PlayingCard rank="5" suit="♦" className="diamond"/><i className="joker"><span className="joker-index">JOKER</span><img src="joker-jester.png" alt=""/><span className="joker-ribbon">WILD</span><span className="joker-index joker-index-bottom">JOKER</span></i></div></div></div>}
+  if(game.id==="kakuro") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>KAS1-1</span><b>★☆☆☆☆☆</b></div><div className="real-board kakuro-real">{kakuroBoard.map((value,i)=><KakuroCell key={i} value={value}/>)}</div><div className="preview-bottom"><span>Table</span><span>Hint</span><span>Notes</span></div></div>;
   if(game.id==="classic") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>S4-128</span><b>★★★★☆☆</b></div><div className="real-board classic-real">{classicGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="preview-bottom"><span>Classic 9×9</span><span>Hints</span><span>Notes</span></div></div>;
   return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>XJ5-27</span><b>X · Jigsaw</b></div><div className="real-board variant-real">{variantGivens.map((n,i)=><i key={i} className={`rg-${jigsawColour[jigsawRegions[i]]} ${edges(jigsawRegions,i)}${onDiagonal(i)?" diag":""}${n?" given":""}`}>{n||""}</i>)}</div><div className="preview-bottom"><span>X diagonals</span><span>Jigsaw</span><span>Unique</span></div></div>;
 }
@@ -98,7 +114,7 @@ export default function Home() {
         <p className="intro">Classic logic with new rules, cage-sum deduction, or a deck of number cards. Pick a game and start at your level—no account needed.</p>
         <div className="hero-actions"><a className="primary" href="#games">Browse the games <span>↓</span></a><span className="offline-note"><b>●</b> Plays offline</span></div>
       </div>
-      <div className="game-stack" aria-label="Preview of the four games">
+      <div className="game-stack" aria-label="Preview of the five games">
         {games.map((game,index)=><a key={game.id} className={`stack-card stack-${game.id}`} href="#games" onClick={()=>setActive(game.id)} aria-label={`Show ${game.title} in the collection`}><span>0{index+1}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>)}
       </div>
     </section>
@@ -122,7 +138,7 @@ export default function Home() {
 
     <section className="about" id="about"><div><p className="kicker">Built for real play</p><h2>Find your level.<br/>Earn your Dan.</h2></div><div className="about-list"><p><b>Rise through the ranks</b><span>Play from white belt through to 1st Dan, with a harder game always waiting.</span></p><p><b>Useful hints</b><span>See the solving technique and reasoning—not just the answer.</span></p><p><b>Progress saved</b><span>Every unfinished puzzle waits exactly where you left it.</span></p></div></section>
     <footer>
-      <div className="footer-main"><a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a><p>Classic · Variants · Killer Sudoku · Solduku</p><span suppressHydrationWarning>© {new Date().getFullYear()}</span></div>
+      <div className="footer-main"><a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a><p>Classic · Variants · Killer Sudoku · Solduku · Kakuro</p><span suppressHydrationWarning>© {new Date().getFullYear()}</span></div>
       <p className="privacy-note"><b>Clean by design.</b> DanDoku does not collect personal data, run analytics or use tracking cookies. Your game progress stays on your device. Any advert spaces shown are placeholders only.</p>
     </footer>
   </main>;
