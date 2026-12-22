@@ -6,7 +6,7 @@ import gameManifest from "../games.json";
 // games.json is the single source of truth for where each game is deployed.
 // The CI workflow reads it to check out, build and assemble the games, and to
 // poll them for changes; this builds the play links from the same file. Keying
-// on the repository — the stable identifier — means renaming a slug moves the
+// on the repository, the stable identifier, means renaming a slug moves the
 // deployed path and these links together, instead of silently 404ing.
 function playPath(repo: string, query = ""): string {
   const entry = gameManifest.find((game) => game.repo === repo);
@@ -30,6 +30,10 @@ const jigsawRegions=[0,0,0,1,1,1,2,2,2,0,0,0,1,1,1,2,2,2,3,0,0,0,1,1,1,2,2,3,3,4
 const jigsawColour=[0,1,0,1,2,3,0,3,0];
 const killerCage=[11,21,21,2,2,18,18,18,4,11,11,21,2,2,2,25,18,4,20,20,5,1,1,2,25,19,4,6,6,5,5,1,23,25,19,4,6,9,12,12,17,23,15,15,4,6,9,12,12,17,23,7,7,4,8,8,12,0,0,10,10,7,16,22,8,14,14,14,10,24,24,16,22,22,13,13,3,3,3,3,3];
 const killerSum=[17,14,0,30,0,19,0,0,26,0,0,0,0,0,0,17,0,0,7,0,14,14,0,0,0,12,0,21,0,0,0,0,17,0,0,0,0,15,20,0,11,0,9,0,0,0,0,0,0,0,0,14,0,0,16,0,0,9,0,9,0,0,17,12,0,17,0,0,0,13,0,0,0,0,14,0,21,0,0,0,0];
+// Two cages filled in, as a player part way through would leave them: 4+8=12
+// and 1+5+3=9. Killer has no givens, so every digit on a board is someone’s
+// working.
+const killerGiven=["","","","","","","","","","","","","","","","","","","","","","","","","","4","","","","","","","","","8","","","","","","","","","","","","","","","","","","","","","","","","","1","5","","","","","","","","3","","","","","","","","","","","",""];
 const soldukuGivens=[0,6,5,0,0,0,0,8,3,0,0,0,0,0,0,0,0,4,0,0,0,0,0,8,0,9,0,2,0,8,0,0,0,0,0,0,5,0,0,2,0,0,7,0,0,0,1,0,0,4,0,0,0,0,1,0,7,0,0,9,8,0,0,4,8,0,5,0,3,1,0,0,0,0,0,0,0,6,0,0,0];
 // KAM4-1, a medium 12x12 at the fourth belt, straight from Kakuro's generator:
 // "#" is a plain black square, "across,down" a clue cell carrying one or both
@@ -83,7 +87,7 @@ function PlayingCard({rank,suit,className=""}:{rank:string;suit:string;className
   return <i className={className}><span className="card-index"><b>{rank}</b><em>{suit}</em></span><span className="pip-field">{Array.from({length:9},(_,i)=><em key={i}>{pipPositions[rank]?.includes(i)?suit:""}</em>)}</span><span className="card-index card-index-bottom"><b>{rank}</b><em>{suit}</em></span></i>
 }
 function GamePreview({game,compact=false}:{game:(typeof games)[number];compact?:boolean}){
-  if(game.id==="killer") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>K6-104</span><b>★★★★★☆</b></div><div className="real-board killer-real">{killerCage.map((_,i)=><i key={i} className={edges(killerCage,i)} data-sum={killerSum[i]||""}></i>)}</div><div className="preview-bottom"><span>Undo</span><span>Hint</span><span>Sum</span></div></div>;
+  if(game.id==="killer") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>K6-104</span><b>★★★★★☆</b></div><div className="real-board killer-real">{killerCage.map((_,i)=><i key={i} className={`${edges(killerCage,i)}${killerGiven[i]?" given":""}`} data-sum={killerSum[i]||""}>{killerGiven[i]}</i>)}</div><div className="preview-bottom"><span>Undo</span><span>Hint</span><span>Sum</span></div></div>;
   if(game.id==="solduku") {const cardsOnDisplay=5;const cardsInDrawPile=Math.max(0,soldukuGivens.filter(n=>!n).length-cardsOnDisplay);return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>DEAL 3-18</span><b>1,240 PTS</b></div><div className="solduku-scene"><div className="real-board solduku-real">{soldukuGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="freecell"><PlayingCard rank="3" suit="♣" className="club"/></div><div className="drawpile"><b>{cardsInDrawPile}</b></div><div className="real-hand"><PlayingCard rank="2" suit="♠" className="spade"/><PlayingCard rank="4" suit="♥" className="heart"/><PlayingCard rank="5" suit="♦" className="diamond"/><i className="joker"><span className="joker-index">JOKER</span><img src="joker-jester.png" alt=""/><span className="joker-ribbon">WILD</span><span className="joker-index joker-index-bottom">JOKER</span></i></div></div></div>}
   if(game.id==="kakuro") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>KAM4-1</span><b>★★★★☆☆</b></div><div className="real-board kakuro-real">{kakuroBoard.map((value,i)=><KakuroCell key={i} value={value}/>)}</div><div className="preview-bottom"><span>Table</span><span>Hint</span><span>Notes</span></div></div>;
   if(game.id==="classic") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>S4-128</span><b>★★★★☆☆</b></div><div className="real-board classic-real">{classicGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="preview-bottom"><span>Classic 9×9</span><span>Hints</span><span>Notes</span></div></div>;

@@ -14,16 +14,16 @@ import "./globals.css";
 //
 // scripts/build-pages.mjs parses this value to derive the base path (empty
 // here) and to emit the CNAME file, so moving the site is a one-line change.
-// Deriving it from request headers instead — as this file used to — makes the
+// Deriving it from request headers instead, as this file used to, makes the
 // value depend on whichever host happened to render the snapshot.
 export const SITE_URL = "https://dandoku.com";
 
 const geist = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
-const title = "DanDoku — Sudoku and other number games";
+const title = "DanDoku · Sudoku and other number games";
 const description =
-  "A growing collection of Sudoku variants and other original number games. Classic, Variants, Killer Sudoku and Solduku — free, offline, no account needed.";
+  "Five number games on one difficulty ladder: Classic Sudoku, Sudoku Variants, Killer Sudoku, Solduku and Kakuro. Free, offline, no account needed.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "DanDoku",
-    images: [{ url: "/og.jpg", width: 1200, height: 628, alt: "DanDoku — Sudoku, however you like it." }],
+    images: [{ url: "/og.jpg", width: 1200, height: 628, alt: "The DanDoku wordmark beside a Sudoku grid, a Killer Sudoku grid and a hand of playing cards." }],
   },
   twitter: {
     card: "summary_large_image",

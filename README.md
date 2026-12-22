@@ -1,6 +1,6 @@
 # DanDoku
 
-The homepage for [DanDoku](https://thrd-gh.github.io/DanDoku/) — a small collection of
+The homepage for [DanDoku](https://thrd-gh.github.io/DanDoku/), a small collection of
 Sudoku variants and other number games. One page, no account, no tracking.
 
 The five games are served from this same domain, assembled into the site at
@@ -46,7 +46,7 @@ The site is a static snapshot deployed to GitHub Pages.
    and deploys what it just built.
 
 CI builds the snapshot rather than deploying the committed copy of
-`static-site/`, so editing `app/` is enough — the snapshot in the repo is only a
+`static-site/`, so editing `app/` is enough; the snapshot in the repo is only a
 build artifact.
 
 ## games.json
@@ -64,15 +64,15 @@ deployed and where:
 ```
 
 The deploy clones from it, assembles from it, and polls it for changes;
-`app/page.tsx` builds its play links from it, keyed on `repo` — the stable
-identifier — so renaming a `slug` moves the deployed path and the links to it
+`app/page.tsx` builds its play links from it, keyed on `repo`, the stable
+identifier, so renaming a `slug` moves the deployed path and the links to it
 together. A test asserts that every link on the page points at a slug the
 manifest actually deploys, and that every slug is linked, because a mismatch
 otherwise passes lint, the build and the sub-path gate and only shows up as a
 404 in production.
 
 `ref` is any git ref. It is normally the default branch, so the site tracks each
-game automatically — note these are not uniform, `Solduku` still uses `master`.
+game automatically. Note these are not uniform: `Solduku` still uses `master`.
 Pin one to a tag when you want a game held still, and rollback becomes editing a
 single line.
 
@@ -82,11 +82,11 @@ GitHub Pages allows one custom domain per repository and has no cross-repo path
 routing, so `dandoku.com/killer/` cannot be served *from* the KillerSoduku repo.
 The games are therefore built and copied into this site during deploy.
 
-This works because every game builds with Vite `base: './'` — its assets are
+This works because every game builds with Vite `base: './'`, so its assets are
 relative, so its `dist/` runs from any sub-path unchanged. The service workers
 register as `` `${base}sw.js` `` with `{ scope: base }`, so each scopes to its own
 directory rather than taking over the domain, and each game namespaces its
-storage (`sv:v1:`, `sd:v1:`, `ks:v1:`, `kk:v1:`) and prunes only its own prefix — so
+storage (`sv:v1:`, `sd:v1:`, `ks:v1:`, `kk:v1:`) and prunes only its own prefix, so
 sharing one origin is safe.
 
 The workflow fails the build if a game's `index.html` starts requesting
@@ -96,16 +96,16 @@ root-absolute assets, since those would 404 under a sub-path.
 
 A push to a game repo deploys that repo's own Pages site but does not rebuild
 this one. Rather than give every game repo a token to poke this one, the site
-polls itself once a day — **no secrets exist anywhere**:
+polls itself once a day, and **no secrets exist anywhere**:
 
 1. Each deploy writes `build-info.json` into the site, recording the commit of
    this repo and of each game it was built from, plus a combined `fingerprint`.
 2. A scheduled `check` job reads the current head of each game in `games.json`
-   with `git ls-remote` — public repos need no credentials — and compares the
+   with `git ls-remote`, since public repos need no credentials, and compares the
    result against the `fingerprint` published at
    [`/build-info.json`](https://dandoku.com/build-info.json).
-3. If they match, nothing has moved and the deploy is skipped. If they differ —
-   or the file is missing or unreadable — it rebuilds.
+3. If they match, nothing has moved and the deploy is skipped. If they differ,
+   or the file is missing or unreadable, it rebuilds.
 
 **To pick up a game change immediately**, run the workflow by hand from the
 Actions tab. That skips the poll and always deploys.
@@ -144,25 +144,25 @@ The records must resolve straight to GitHub, on both address families:
 - `www` → `CNAME thrd-gh.github.io`
 
 Keep them unproxied. Pointing either family at a proxy breaks GitHub's domain
-validation, and the certificate silently never gets issued — the symptom is
+validation, and the certificate silently never gets issued. The symptom is
 `https://dandoku.com` serving GitHub's `*.github.io` wildcard instead of its own
 certificate.
 
 ## Commands
 
-- `npm run dev` — local development server
-- `npm run build` — production build into `dist/`
-- `npm run build:pages` — regenerate the `static-site/` snapshot
-- `npm test` — render the built worker and assert the page (run after `build`)
-- `npm run lint` — ESLint
+- `npm run dev`: local development server
+- `npm run build`: production build into `dist/`
+- `npm run build:pages`: regenerate the `static-site/` snapshot
+- `npm test`: render the built worker and assert the page (run after `build`)
+- `npm run lint`: ESLint
 
 ## Layout
 
-- `app/` — the entire site: `page.tsx` (markup and game data), `globals.css`,
+- `app/` holds the entire site: `page.tsx` (markup and game data), `globals.css`,
   `layout.tsx` (metadata and `SITE_URL`)
-- `scripts/build-pages.mjs` — snapshot builder
-- `games.json` — which games are deployed, and from which ref
-- `scripts/write-build-info.mjs` — records the commits a deploy was built from
-- `static-site/` — generated snapshot with the games assembled in; not
+- `scripts/build-pages.mjs`: snapshot builder
+- `games.json`: which games are deployed, and from which ref
+- `scripts/write-build-info.mjs`: records the commits a deploy was built from
+- `static-site/`: generated snapshot with the games assembled in; not
   committed, rebuilt by CI on every deploy
-- `worker/` — Cloudflare Worker entry used by the vinext build
+- `worker/`: Cloudflare Worker entry used by the vinext build
