@@ -4,7 +4,7 @@
 // it read app/_sites-preview/, expected a react-loading-skeleton dependency and
 // a "Starter Project" layout title, and asserted a <title> of "Your site is
 // taking shape". None of that had existed since the site became DanDoku, so the
-// suite could not load, let alone pass — and CI never ran it.
+// suite could not load, let alone pass, and CI never ran it.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -29,7 +29,7 @@ test("serves the DanDoku homepage", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>DanDoku — Sudoku and other number games<\/title>/i);
+  assert.match(html, /<title>DanDoku · Sudoku and other number games<\/title>/i);
   assert.match(html, /Sudoku,/);
   assert.match(html, /however you like/);
 });
@@ -52,6 +52,7 @@ test("links out to every game in the collection", async () => {
     `/${sudoku}/?v=XJ`,
     `/${slugOf("THRD-GH/KillerSoduku")}/`,
     `/${slugOf("THRD-GH/Solduku")}/`,
+    `/${slugOf("THRD-GH/Kakuro")}/`,
   ];
   for (const url of expected) {
     assert.ok(html.includes(`href="${url}"`), `expected the page to link to ${url}`);
@@ -71,7 +72,7 @@ test("renders every belt rank and game card", async () => {
   for (const belt of ["White belt", "Yellow belt", "Green belt", "Blue belt", "Brown belt", "Black belt"]) {
     assert.ok(html.includes(belt), `expected the level guide to include ${belt}`);
   }
-  for (const title of ["Classic Sudoku", "Sudoku Variants", "Killer Sudoku", "Solduku"]) {
+  for (const title of ["Classic Sudoku", "Sudoku Variants", "Killer Sudoku", "Solduku", "Kakuro"]) {
     assert.ok(html.includes(title), `expected a card for ${title}`);
   }
 });
@@ -88,7 +89,7 @@ test("social metadata points at the public origin, not the render host", async (
   );
   assert.ok(
     !/content="[^"]*\/DanDoku\/og\.png"/.test(html),
-    "og:image must not carry a base path — the custom domain serves at the root",
+    "og:image must not carry a base path; the custom domain serves at the root",
   );
 });
 

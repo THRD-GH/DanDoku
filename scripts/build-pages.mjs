@@ -3,7 +3,7 @@
 // vinext renders the page from a running server, so this script starts the
 // production server itself, snapshots the rendered HTML, and shuts it down.
 // It used to fetch http://localhost:3001/ and assume you had already started
-// that server by hand in another terminal — undocumented, and silently capable
+// that server by hand in another terminal: undocumented, and silently capable
 // of snapshotting a stale server.
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -14,7 +14,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const output = path.join(root, "static-site");
 // Take an OS-assigned free port by default. A fixed port meant that any other
-// server already listening there would be snapshotted instead of ours — which
+// server already listening there would be snapshotted instead of ours, which
 // is exactly how a stale process can end up published as the live site.
 async function freePort() {
   return new Promise((resolve, reject) => {
@@ -28,15 +28,15 @@ async function freePort() {
 }
 const PORT = process.env.PAGES_PORT ? Number(process.env.PAGES_PORT) : await freePort();
 
-// Single source of truth: app/layout.tsx owns the public origin. Parsing it
-// here keeps the base path from drifting away from the one baked into metadata.
+// Single source of truth: app/layout.tsx owns the public origin. The asset
+// paths no longer depend on it, since they are relative, but the metadata, the
+// CNAME, robots.txt and the sitemap all do.
 const layout = await readFile(path.join(root, "app", "layout.tsx"), "utf8");
 const match = layout.match(/export const SITE_URL\s*=\s*["']([^"']+)["']/);
 if (!match) throw new Error("Could not read SITE_URL from app/layout.tsx");
 const SITE_URL = match[1];
-const base = new URL(SITE_URL).pathname.replace(/\/$/, ""); // "/DanDoku", or "" at a domain root
 const games = JSON.parse(await readFile(path.join(root, "games.json"), "utf8"));
-console.log(`site: ${SITE_URL}  base: ${base || "(root)"}  port: ${PORT}`);
+console.log(`site: ${SITE_URL}  port: ${PORT}`);
 
 async function waitForServer(url, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
@@ -82,18 +82,27 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(path.join(root, "dist", "client"), output, { recursive: true });
 
-// The app is built for the server root; GitHub Pages serves it from a subpath.
-if (base) {
-  html = html
-    .replaceAll('href="/_next/', `href="${base}/_next/`)
-    .replaceAll('src="/_next/', `src="${base}/_next/`)
-    .replaceAll('href="/favicon.svg"', `href="${base}/favicon.svg"`);
-}
+// vinext builds for the server root and emits root-absolute asset paths. Make
+// them relative instead, so the snapshot runs wherever it is served: the root
+// of dandoku.com, thrd-gh.github.io/DanDoku/, or a local folder. Every game
+// already builds this way (Vite `base: './'`), and the one time this page did
+// not, a base path that did not exist on the live domain 404'd every
+// stylesheet and script on the site.
+//
+// Relative URLs in the page resolve against the document, which is the page
+// itself, so this holds at any depth. Metadata URLs stay absolute: og:image and
+// canonical have to be, and 404.html is served for arbitrary paths, so its
+// links must keep pointing at the domain root.
+html = html
+  .replaceAll('href="/_next/', 'href="./_next/')
+  .replaceAll('src="/_next/', 'src="./_next/')
+  .replaceAll('url(/_next/', "url(./_next/")
+  .replaceAll('href="/favicon.svg"', 'href="./favicon.svg"');
 
 // vinext emits a few Cloudflare-Workers build artifacts into dist/client that
 // GitHub Pages has no use for. _headers in particular is a Cloudflare Pages and
 // Netlify convention: Pages ignores it entirely, so the immutable cache policy
-// it declares never applied — assets are served with max-age=600 regardless.
+// it declares never applied: assets are served with max-age=600 regardless.
 // They were all being published as public files, so drop them.
 for (const junk of ["_headers", ".assetsignore", "vinext-client-entry-manifest.json", ".vite"]) {
   await rm(path.join(output, junk), { recursive: true, force: true });
@@ -119,7 +128,7 @@ const notFound = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page not found — DanDoku</title>
+<title>Page not found · DanDoku</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -171,17 +180,14 @@ await writeFile(
 console.log(`wrote 404.html, robots.txt and sitemap.xml (${urls.length} urls)`);
 
 
-// Vinext chunks contain root-relative asset references. Point those at the
-// repository subpath used by GitHub Pages.
-if (base) {
-  const chunkDir = path.join(output, "_next", "static", "chunks");
-  for (const name of await readdir(chunkDir)) {
-    if (!name.endsWith(".js")) continue;
-    const file = path.join(chunkDir, name);
-    let source = await readFile(file, "utf8");
-    source = source.replaceAll('"/_next/', `"${base}/_next/`).replaceAll("'/_next/", `'${base}/_next/`);
-    await writeFile(file, source);
-  }
+// The chunks carry root-absolute asset references too, for the assets they
+// pull in at runtime. Make those relative on the same reasoning.
+const chunkDir = path.join(output, "_next", "static", "chunks");
+for (const name of await readdir(chunkDir)) {
+  if (!name.endsWith(".js")) continue;
+  const file = path.join(chunkDir, name);
+  const source = await readFile(file, "utf8");
+  await writeFile(file, source.replaceAll('"/_next/', '"./_next/').replaceAll("'/_next/", "'./_next/"));
 }
 
 // Fail loudly rather than shipping a snapshot that points at the wrong origin.
@@ -191,10 +197,13 @@ for (const junk of ["_headers", ".assetsignore", "vinext-client-entry-manifest.j
 }
 if (!html.includes(`${SITE_URL}/og.jpg`)) problems.push(`og:image does not point at ${SITE_URL}/og.jpg`);
 if (html.includes("localhost")) problems.push("snapshot still contains a localhost URL");
-if (base && html.includes('src="/_next/')) problems.push("snapshot still contains root-relative _next asset paths");
-// At a root domain the opposite mistake is the dangerous one: a stray base path
-// prefix makes every asset 404, which is what took the live site down.
-if (!base && /(?:src|href)="\/[^"/][^"]*\/_next\//.test(html)) problems.push("snapshot has a base-path prefix but the site is served at a domain root");
+// Assets must be relative, so the page runs wherever it is served. Either
+// mistake, a root-absolute path or a base-path prefix that does not exist on
+// the domain, makes every stylesheet and script 404, which is what took the
+// live site down once already.
+if (/(?:src|href)="\/_next\//.test(html)) problems.push("snapshot has root-absolute _next asset paths; they must be relative");
+if (/(?:src|href)="\/[^"/][^"]*\/_next\//.test(html)) problems.push("snapshot has a base-path prefix on its asset paths; they must be relative");
+if (!html.includes('"./_next/')) problems.push("snapshot has no relative _next asset paths at all");
 if (problems.length) {
   console.error("Snapshot verification failed:");
   for (const p of problems) console.error("  - " + p);

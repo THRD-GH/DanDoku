@@ -39,7 +39,7 @@ yarn-error.log*
 
 # Generated GitHub Pages snapshot. CI rebuilds it from source on every deploy
 # and assembles the games into it, so the committed copy was only ever a stale
-# duplicate — and would now also carry three built game bundles.
+# duplicate, and would now also carry three built game bundles.
 /static-site/
 
 # Game repos checked out by CI to be assembled into the site.
