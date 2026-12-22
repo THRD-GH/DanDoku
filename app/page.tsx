@@ -37,13 +37,22 @@ const soldukuGivens=[0,6,5,0,0,0,0,8,3,0,0,0,0,0,0,0,0,4,0,0,0,0,0,8,0,9,0,2,0,8
 // across is filled in as a player would have it, the rest left to solve.
 const kakuroBoard=["#","#","#",",10",",15",",9","#",",10",",11","#",",8","23,7","8","9","6","4,14","","","44,","","","","","","","","","3,","","","#",",17","4,9","","","#","#","#",",19","23,14","","","","","#","#","17,","","","","","#",",14",",4","#","5,13","","",",14",",5","12,17","","","38,","","","","","","","","","17,","","","20,","","","","#","#"];
 
-const games = [
+// The sudoku family: four ways to play the same underlying game, so they share
+// one grid and one filter row.
+const sudokuGames = [
   { id:"classic", url:playPath(SUDOKU,"?v=S"), eyebrow:"The timeless original", title:"Classic Sudoku", description:"Rows, columns and 3×3 boxes—the familiar game, presented cleanly with measured difficulty and useful technique-based hints.", meta:"Classic play · White belt through to 1st Dan", accent:"classic" },
   { id:"variants", url:playPath(SUDOKU,"?v=XJ"), eyebrow:"The original, remixed", title:"Sudoku Variants", description:"Mix X, Jigsaw, Hyper, Percent and Colour rules in any combination. Every puzzle is generated for you and proven unique.", meta:"32 combinations · White belt through to 1st Dan", accent:"coral" },
   { id:"killer", url:playPath(KILLER), eyebrow:"Arithmetic meets logic", title:"Killer Sudoku", description:"No given digits—only dashed cages and their sums. Work from small combinations to satisfying 45-rule breakthroughs.", meta:"8,200 puzzles · White belt through to 1st Dan", accent:"blue" },
   { id:"solduku", url:playPath(SOLDUKU), eyebrow:"Solitaire meets Sudoku", title:"Solduku", description:"Deal number cards into a real Sudoku grid. Park awkward cards, spend wild jokers and chase suit flushes for bonus points.", meta:"Shareable deals · White belt through to 1st Dan", accent:"gold" },
-  { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"No sudoku boxes at all—just runs of digits and the totals they add up to, with no repeats inside a run. The combination table does the arithmetic so you can do the thinking.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" },
 ];
+
+// Kakuro keeps none of sudoku's furniture: no boxes, no givens, and the clues
+// live inside the black squares. It gets its own section rather than a fifth
+// card in a grid whose whole job is choosing between variations of one game.
+const kakuroGame = { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"No sudoku boxes at all—just runs of digits and the totals they add up to, with no repeats inside a run. The combination table does the arithmetic so you can do the thinking.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" };
+
+// Every game, for the hero stack, the counts and the footer.
+const games = [...sudokuGames, kakuroGame];
 
 // Which sides of cell i sit on the boundary of its group, so a region or cage
 // is outlined once around the whole shape rather than drawn per cell.
@@ -99,7 +108,7 @@ function AdPlaceholder({format,className=""}:{format:string;className?:string}){
 
 export default function Home() {
   const [active,setActive]=useState("all");
-  const visible=active==="all"?games:games.filter(game=>game.id===active);
+  const visible=sudokuGames.filter(game=>active==="all"||game.id===active);
   return <main>
     <header className="site-header" id="top">
       <a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a>
@@ -115,7 +124,7 @@ export default function Home() {
         <div className="hero-actions"><a className="primary" href="#games">Browse the games <span>↓</span></a><span className="offline-note"><b>●</b> Plays offline</span></div>
       </div>
       <div className="game-stack" aria-label="Preview of the five games">
-        {games.map((game,index)=><a key={game.id} className={`stack-card stack-${game.id}`} href="#games" onClick={()=>setActive(game.id)} aria-label={`Show ${game.title} in the collection`}><span>0{index+1}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>)}
+        {games.map((game,index)=>{const solo=game.id===kakuroGame.id;return <a key={game.id} className={`stack-card stack-${game.id}`} href={solo?"#kakuro":"#games"} onClick={()=>setActive(solo?"all":game.id)} aria-label={solo?`Jump to ${game.title}`:`Show ${game.title} in the collection`}><span>0{index+1}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>})}
       </div>
     </section>
 
@@ -125,9 +134,23 @@ export default function Home() {
 
     <section className="collection" id="games">
       <div className="section-heading"><div><p className="kicker">The collection</p><h2>Pick your puzzle</h2></div><p>Every game works offline, remembers your progress, and lets you play from white belt through to 1st Dan—with a harder game always waiting.</p></div>
-      <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All games</button>{games.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}</div>
+      <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All games</button>{sudokuGames.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}</div>
       <div className="game-grid">{visible.map((game,index)=><article className={`game-card ${game.accent}`} id={`game-${game.id}`} key={game.id}><div className="card-number">0{index+1}</div><MiniBoard game={game}/><div className="card-copy"><p className="eyebrow">{game.eyebrow}</p><h3>{game.title}</h3><p>{game.description}</p><LevelGuideLink/><div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div></div></article>)}</div>
       <div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>
+    </section>
+
+    <section className="feature" id="kakuro">
+      <div className="section-heading"><div><p className="kicker">Also in the collection</p><h2>Not a Sudoku<br/>at all.</h2></div><p>Same belt ladder, same offline play, a different puzzle underneath. Kakuro has no boxes and no starting digits—only runs of cells and the totals they add up to.</p></div>
+      <article className={`feature-card ${kakuroGame.accent}`} id={`game-${kakuroGame.id}`}>
+        <MiniBoard game={kakuroGame}/>
+        <div className="card-copy">
+          <p className="eyebrow">{kakuroGame.eyebrow}</p>
+          <h3>{kakuroGame.title}</h3>
+          <p>{kakuroGame.description}</p>
+          <LevelGuideLink/>
+          <div className="card-foot"><span>{kakuroGame.meta}</span><a className="play-now" href={kakuroGame.url} aria-label={`Play ${kakuroGame.title}`}>Play now <b>↗</b></a></div>
+        </div>
+      </article>
     </section>
 
     <section className="levels" id="levels">

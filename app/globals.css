@@ -129,7 +129,19 @@ footer{display:block;min-height:0;padding-top:36px;padding-bottom:36px}
  * run going down — which is the single detail that says kakuro at a glance,
  * so the preview draws it properly rather than approximating it.
  */
-.game-card.green{background:#dfe8e0;border-color:#5d8768}
+/* Kakuro sits in its own section after the collection, so it is a wide feature
+   card rather than a cell in the two-up grid: board on one side, copy on the
+   other. The accent class is the same one the data carries. */
+.feature{scroll-margin-top:70px;padding:0 clamp(24px,5vw,78px) 120px}
+.feature-card{margin-top:46px;border-top:5px solid var(--coral);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(20px,4vw,56px);overflow:hidden}
+.feature-card.green{background:#dfe8e0;border-color:#5d8768}
+.feature-card.green .eyebrow{color:#456b50}
+.feature-card .compact{margin:38px auto}
+.feature-card .card-copy{padding:36px 34px 36px 0}
+.feature-card .card-copy h3{font-size:clamp(28px,3.2vw,36px)}
+.feature-card .card-copy>p:not(.eyebrow){min-height:0;max-width:54ch;font-size:15px}
+@media(max-width:860px){.feature-card{grid-template-columns:1fr}.feature-card .compact{margin:34px auto 4px}.feature-card .card-copy{padding:0 28px 30px}}
+@media(max-width:680px){.feature{padding-bottom:84px}.feature-card{margin-top:34px}}
 .kakuro-real i{border-right-color:rgba(23,39,61,.18)}
 .kakuro-real i:nth-child(3n){border-right-color:rgba(23,39,61,.18)}
 .kakuro-real i:nth-child(n+19):nth-child(-n+27),.kakuro-real i:nth-child(n+46):nth-child(-n+54){border-bottom-color:rgba(23,39,61,.18)}
