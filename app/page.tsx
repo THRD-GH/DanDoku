@@ -60,6 +60,11 @@ const otherGames = [
 // Every game, for the hero stack, the counts and the footer.
 const games = [...sudokuGames, ...otherGames];
 
+// A game keeps its number wherever it is shown. Taken from the collection
+// rather than from the position in a list that filtering can shorten, which
+// used to renumber Killer as 01 the moment you filtered to it.
+const numberOf=(game:(typeof games)[number])=>String(games.indexOf(game)+1).padStart(2,"0");
+
 // Which sides of cell i sit on the boundary of its group, so a region or cage
 // is outlined once around the whole shape rather than drawn per cell.
 function edges(group:number[],i:number):string{
@@ -130,7 +135,7 @@ export default function Home() {
         <div className="hero-actions"><a className="primary" href="#games">Browse the games <span>↓</span></a><span className="offline-note"><b>●</b> Plays offline</span></div>
       </div>
       <div className="game-stack" aria-label="Preview of the five games">
-        {games.map((game,index)=>{const solo=otherGames.some(other=>other.id===game.id);return <a key={game.id} className={`stack-card stack-${game.id}`} href={solo?`#game-${game.id}`:"#games"} onClick={()=>setActive(solo?"all":game.id)} aria-label={solo?`Jump to ${game.title}`:`Show ${game.title} in the collection`}><span>0{index+1}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>})}
+        {games.map(game=>{const solo=otherGames.some(other=>other.id===game.id);return <a key={game.id} className={`stack-card stack-${game.id}`} href={solo?`#game-${game.id}`:"#games"} onClick={()=>setActive(solo?"all":game.id)} aria-label={solo?`Jump to ${game.title}`:`Show ${game.title} in the collection`}><span>{numberOf(game)}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>})}
       </div>
     </section>
 
@@ -141,13 +146,14 @@ export default function Home() {
     <section className="collection" id="games">
       <div className="section-heading"><div><p className="kicker">The collection</p><h2>Pick your puzzle</h2></div><p>Every game plays offline and keeps your place. Each one runs from white belt to 1st Dan.</p></div>
       <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All Sudoku</button>{sudokuGames.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}<a className="filter-jump" href="#other">Other number games <span aria-hidden="true">↓</span></a></div>
-      <div className="game-grid">{visible.map((game,index)=><article className={`game-card ${game.accent}`} id={`game-${game.id}`} key={game.id}><div className="card-number">0{index+1}</div><MiniBoard game={game}/><div className="card-copy"><p className="eyebrow">{game.eyebrow}</p><h3>{game.title}</h3><p>{game.description}</p><LevelGuideLink/><div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div></div></article>)}</div>
+      <div className="game-grid">{visible.map(game=><article className={`game-card ${game.accent}`} id={`game-${game.id}`} key={game.id}><div className="card-number">{numberOf(game)}</div><MiniBoard game={game}/><div className="card-copy"><p className="eyebrow">{game.eyebrow}</p><h3>{game.title}</h3><p>{game.description}</p><LevelGuideLink/><div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div></div></article>)}</div>
       <div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>
     </section>
 
     <section className="other-games" id="other">
       <div className="section-heading"><div><p className="kicker">Other number games</p><h2>More to solve.</h2></div><p>Puzzles with their own rules, graded on the same six belts.</p></div>
       {otherGames.map(game=><article className={`feature-card ${game.accent}`} id={`game-${game.id}`} key={game.id}>
+        <div className="card-number">{numberOf(game)}</div>
         <MiniBoard game={game}/>
         <div className="card-copy">
           <p className="eyebrow">{game.eyebrow}</p>
