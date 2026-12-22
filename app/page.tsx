@@ -46,13 +46,15 @@ const sudokuGames = [
   { id:"solduku", url:playPath(SOLDUKU), eyebrow:"Solitaire meets Sudoku", title:"Solduku", description:"Deal number cards into a real Sudoku grid. Park awkward cards, spend wild jokers and chase suit flushes for bonus points.", meta:"Shareable deals · White belt through to 1st Dan", accent:"gold" },
 ];
 
-// Kakuro keeps none of sudoku's furniture: no boxes, no givens, and the clues
-// live inside the black squares. It gets its own section rather than a fifth
-// card in a grid whose whole job is choosing between variations of one game.
-const kakuroGame = { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"No sudoku boxes at all—just runs of digits and the totals they add up to, with no repeats inside a run. The combination table does the arithmetic so you can do the thinking.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" };
+// The collection's other strand: number games that are not sudoku variants, so
+// they do not belong in a grid whose whole job is choosing between variations
+// of one game. They get their own section, and more will join Kakuro there.
+const otherGames = [
+  { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"Runs of digits and the totals they add up to, with no repeats inside a run. The combination table does the arithmetic so you can do the thinking.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" },
+];
 
 // Every game, for the hero stack, the counts and the footer.
-const games = [...sudokuGames, kakuroGame];
+const games = [...sudokuGames, ...otherGames];
 
 // Which sides of cell i sit on the boundary of its group, so a region or cage
 // is outlined once around the whole shape rather than drawn per cell.
@@ -124,7 +126,7 @@ export default function Home() {
         <div className="hero-actions"><a className="primary" href="#games">Browse the games <span>↓</span></a><span className="offline-note"><b>●</b> Plays offline</span></div>
       </div>
       <div className="game-stack" aria-label="Preview of the five games">
-        {games.map((game,index)=>{const solo=game.id===kakuroGame.id;return <a key={game.id} className={`stack-card stack-${game.id}`} href={solo?"#kakuro":"#games"} onClick={()=>setActive(solo?"all":game.id)} aria-label={solo?`Jump to ${game.title}`:`Show ${game.title} in the collection`}><span>0{index+1}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>})}
+        {games.map((game,index)=>{const solo=otherGames.some(other=>other.id===game.id);return <a key={game.id} className={`stack-card stack-${game.id}`} href={solo?`#game-${game.id}`:"#games"} onClick={()=>setActive(solo?"all":game.id)} aria-label={solo?`Jump to ${game.title}`:`Show ${game.title} in the collection`}><span>0{index+1}</span><b>{game.id==="variants"?"Variants":game.id==="killer"?"Killer":game.title.replace(" Sudoku","")}</b><GamePreview game={game}/></a>})}
       </div>
     </section>
 
@@ -139,18 +141,18 @@ export default function Home() {
       <div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>
     </section>
 
-    <section className="feature" id="kakuro">
-      <div className="section-heading"><div><p className="kicker">Also in the collection</p><h2>Not a Sudoku<br/>at all.</h2></div><p>Same belt ladder, same offline play, a different puzzle underneath. Kakuro has no boxes and no starting digits—only runs of cells and the totals they add up to.</p></div>
-      <article className={`feature-card ${kakuroGame.accent}`} id={`game-${kakuroGame.id}`}>
-        <MiniBoard game={kakuroGame}/>
+    <section className="other-games" id="other">
+      <div className="section-heading"><div><p className="kicker">Other number games</p><h2>More to solve.</h2></div><p>Different rules underneath, the same six-belt ladder. They play offline and remember where you left off, like everything else here.</p></div>
+      {otherGames.map(game=><article className={`feature-card ${game.accent}`} id={`game-${game.id}`} key={game.id}>
+        <MiniBoard game={game}/>
         <div className="card-copy">
-          <p className="eyebrow">{kakuroGame.eyebrow}</p>
-          <h3>{kakuroGame.title}</h3>
-          <p>{kakuroGame.description}</p>
+          <p className="eyebrow">{game.eyebrow}</p>
+          <h3>{game.title}</h3>
+          <p>{game.description}</p>
           <LevelGuideLink/>
-          <div className="card-foot"><span>{kakuroGame.meta}</span><a className="play-now" href={kakuroGame.url} aria-label={`Play ${kakuroGame.title}`}>Play now <b>↗</b></a></div>
+          <div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div>
         </div>
-      </article>
+      </article>)}
     </section>
 
     <section className="levels" id="levels">
