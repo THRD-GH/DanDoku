@@ -120,6 +120,9 @@ function AdPlaceholder({format,className=""}:{format:string;className?:string}){
 export default function Home() {
   const [active,setActive]=useState("all");
   const visible=sudokuGames.filter(game=>active==="all"||game.id===active);
+  // Its own state, so filtering one section leaves the other as it was.
+  const [activeOther,setActiveOther]=useState("all");
+  const visibleOther=otherGames.filter(game=>activeOther==="all"||game.id===activeOther);
   return <main>
     <header className="site-header" id="top">
       <a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a>
@@ -152,7 +155,8 @@ export default function Home() {
 
     <section className="other-games" id="other">
       <div className="section-heading"><div><p className="kicker">Other number games</p><h2>More to solve.</h2></div><p>Puzzles with their own rules, graded on the same six belts.</p></div>
-      {otherGames.map(game=><article className={`feature-card ${game.accent}`} id={`game-${game.id}`} key={game.id}>
+      <div className="filters" aria-label="Filter other number games"><button className={activeOther==="all"?"active":""} aria-pressed={activeOther==="all"} onClick={()=>setActiveOther("all")}>All</button>{otherGames.map(game=><button key={game.id} className={activeOther===game.id?"active":""} aria-pressed={activeOther===game.id} onClick={()=>setActiveOther(game.id)}>{game.title}</button>)}</div>
+      {visibleOther.map(game=><article className={`feature-card ${game.accent}`} id={`game-${game.id}`} key={game.id}>
         <div className="card-number">{numberOf(game)}</div>
         <MiniBoard game={game}/>
         <div className="card-copy">

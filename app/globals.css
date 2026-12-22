@@ -146,6 +146,10 @@ footer{display:block;min-height:0;padding-top:36px;padding-bottom:36px}
 .filters .filter-jump:hover,.filters .filter-jump:focus-visible{background:var(--ink);color:#fff;outline:0}
 @media(max-width:680px){.filters .filter-jump{margin-left:0}}
 
+/* The filter row supplies the gap under the heading, so the first card does
+   not add its own on top of it; later cards still need one between them. */
+.other-games .feature-card{margin-top:0}
+.other-games .feature-card+.feature-card{margin-top:28px}
 .other-games{scroll-margin-top:70px;padding:0 clamp(24px,5vw,78px) 120px}
 .feature-card{position:relative;scroll-margin-top:92px;margin-top:46px;border-top:5px solid var(--coral);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(20px,4vw,56px);overflow:hidden}
 .feature-card.green{background:#dfe8e0;border-color:#5d8768}
