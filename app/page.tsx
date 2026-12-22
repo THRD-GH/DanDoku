@@ -40,17 +40,17 @@ const kakuroBoard=["#",",12",",34","#","#",",13",",7",",20",",7","#",",10",",26"
 // The sudoku family: four ways to play the same underlying game, so they share
 // one grid and one filter row.
 const sudokuGames = [
-  { id:"classic", url:playPath(SUDOKU,"?v=S"), eyebrow:"The timeless original", title:"Classic Sudoku", description:"Rows, columns and 3×3 boxes—the familiar game, presented cleanly with measured difficulty and useful technique-based hints.", meta:"Classic play · White belt through to 1st Dan", accent:"classic" },
-  { id:"variants", url:playPath(SUDOKU,"?v=XJ"), eyebrow:"The original, remixed", title:"Sudoku Variants", description:"Mix X, Jigsaw, Hyper, Percent and Colour rules in any combination. Every puzzle is generated for you and proven unique.", meta:"32 combinations · White belt through to 1st Dan", accent:"coral" },
-  { id:"killer", url:playPath(KILLER), eyebrow:"Arithmetic meets logic", title:"Killer Sudoku", description:"No given digits—only dashed cages and their sums. Work from small combinations to satisfying 45-rule breakthroughs.", meta:"8,200 puzzles · White belt through to 1st Dan", accent:"blue" },
-  { id:"solduku", url:playPath(SOLDUKU), eyebrow:"Solitaire meets Sudoku", title:"Solduku", description:"Deal number cards into a real Sudoku grid. Park awkward cards, spend wild jokers and chase suit flushes for bonus points.", meta:"Shareable deals · White belt through to 1st Dan", accent:"gold" },
+  { id:"classic", url:playPath(SUDOKU,"?v=S"), eyebrow:"The original", title:"Classic Sudoku", description:"Rows, columns and 3×3 boxes. The hints name the technique that cracks the next cell.", meta:"Classic play · White belt through to 1st Dan", accent:"classic" },
+  { id:"variants", url:playPath(SUDOKU,"?v=XJ"), eyebrow:"Five extra rules", title:"Sudoku Variants", description:"Mix X, Jigsaw, Hyper, Percent and Colour in any combination. Every puzzle is generated on the spot and checked for a single solution.", meta:"32 combinations · White belt through to 1st Dan", accent:"coral" },
+  { id:"killer", url:playPath(KILLER), eyebrow:"Cage arithmetic", title:"Killer Sudoku", description:"Dashed cages and their sums, and no digits to start you off. Work the short cages first, until the 45 rule opens a box.", meta:"8,200 puzzles · White belt through to 1st Dan", accent:"blue" },
+  { id:"solduku", url:playPath(SOLDUKU), eyebrow:"Played from a deck", title:"Solduku", description:"Deal number cards into a real Sudoku grid. Park awkward cards, spend wild jokers and chase suit flushes for bonus points.", meta:"Shareable deals · White belt through to 1st Dan", accent:"gold" },
 ];
 
 // The collection's other strand: number games that are not sudoku variants, so
 // they do not belong in a grid whose whole job is choosing between variations
 // of one game. They get their own section, and more will join Kakuro there.
 const otherGames = [
-  { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"Runs of digits and the totals they add up to, with no repeats inside a run. The combination table does the arithmetic so you can do the thinking.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" },
+  { id:"kakuro", url:playPath(KAKURO), eyebrow:"Cross sums", title:"Kakuro", description:"Runs of digits and the totals they add up to, with no repeats inside a run. The combination table lists which digits can make each total.", meta:"Four board sizes · White belt through to 1st Dan", accent:"green" },
 ];
 
 // Every game, for the hero stack, the counts and the footer.
@@ -122,7 +122,7 @@ export default function Home() {
       <div className="hero-copy">
         <p className="hero-label">Sudoku and other number games</p>
         <h1>Sudoku,<br/><span>however you like&nbsp;it.</span></h1>
-        <p className="intro">Classic logic with new rules, cage-sum deduction, or a deck of number cards. Pick a game and start at your level—no account needed.</p>
+        <p className="intro">Five games on one difficulty ladder. Start at any belt, no account needed.</p>
         <div className="hero-actions"><a className="primary" href="#games">Browse the games <span>↓</span></a><span className="offline-note"><b>●</b> Plays offline</span></div>
       </div>
       <div className="game-stack" aria-label="Preview of the five games">
@@ -135,7 +135,7 @@ export default function Home() {
     <div className="ad-wrap ad-leaderboard"><AdPlaceholder format="970 × 90"/></div>
 
     <section className="collection" id="games">
-      <div className="section-heading"><div><p className="kicker">The collection</p><h2>Pick your puzzle</h2></div><p>Every game works offline, remembers your progress, and lets you play from white belt through to 1st Dan—with a harder game always waiting.</p></div>
+      <div className="section-heading"><div><p className="kicker">The collection</p><h2>Pick your puzzle</h2></div><p>Every game plays offline and keeps your place. Each one runs from white belt to 1st Dan.</p></div>
       <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All Sudoku</button>{sudokuGames.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}<a className="filter-jump" href="#other">Other number games <span aria-hidden="true">↓</span></a></div>
       <div className="game-grid">{visible.map((game,index)=><article className={`game-card ${game.accent}`} id={`game-${game.id}`} key={game.id}><div className="card-number">0{index+1}</div><MiniBoard game={game}/><div className="card-copy"><p className="eyebrow">{game.eyebrow}</p><h3>{game.title}</h3><p>{game.description}</p><LevelGuideLink/><div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div></div></article>)}</div>
       <div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>
@@ -156,15 +156,15 @@ export default function Home() {
     </section>
 
     <section className="levels" id="levels">
-      <div className="levels-heading"><div><p className="kicker">The level system</p><h2>White belt through<br/>to 1st Dan.</h2></div><p>Every game has the same six-step difficulty ladder. The guide keeps the Kyū rank names so you can see exactly where each belt sits. Move up when you are ready—there is always a harder game.</p></div>
+      <div className="levels-heading"><div><p className="kicker">The level system</p><h2>White belt through<br/>to 1st Dan.</h2></div><p>Every game has the same six-step difficulty ladder. The guide keeps the Kyū rank names so you can see exactly where each belt sits. Move up when you want to; there is always a harder one.</p></div>
       <div className="level-grid">{beltRanks.map((belt,index)=><article className="level-rank" key={belt.rank}><i className={`level-colour belt-${index}`} aria-hidden="true"/><span>{belt.colour}</span><b>{belt.rank}</b><small>{belt.note}</small></article>)}</div>
       <a className="levels-play-link" href="#games">Choose a game <span>↑</span></a>
     </section>
 
-    <section className="about" id="about"><div><p className="kicker">Built for real play</p><h2>Find your level.<br/>Earn your Dan.</h2></div><div className="about-list"><p><b>Rise through the ranks</b><span>Play from white belt through to 1st Dan, with a harder game always waiting.</span></p><p><b>Useful hints</b><span>See the solving technique and reasoning—not just the answer.</span></p><p><b>Progress saved</b><span>Every unfinished puzzle waits exactly where you left it.</span></p></div></section>
+    <section className="about" id="about"><div><p className="kicker">In every game</p><h2>Find your level.<br/>Earn your Dan.</h2></div><div className="about-list"><p><b>Six belts</b><span>The same ladder in every game, from white belt to 1st Dan.</span></p><p><b>Hints that explain</b><span>Each one names the technique and shows the reasoning.</span></p><p><b>Progress saved</b><span>Every unfinished puzzle waits exactly where you left it.</span></p></div></section>
     <footer>
       <div className="footer-main"><a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a><p>Classic · Variants · Killer Sudoku · Solduku · Kakuro</p><span suppressHydrationWarning>© {new Date().getFullYear()}</span></div>
-      <p className="privacy-note"><b>Clean by design.</b> DanDoku does not collect personal data, run analytics or use tracking cookies. Your game progress stays on your device. Any advert spaces shown are placeholders only.</p>
+      <p className="privacy-note"><b>No tracking.</b> DanDoku does not collect personal data, run analytics or use tracking cookies. Your game progress stays on your device. Any advert spaces shown are placeholders only.</p>
     </footer>
   </main>;
 }
