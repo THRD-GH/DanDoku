@@ -13,7 +13,7 @@
 
 /* Game-faithful previews */
 .stack-card{height:390px;padding:18px}.stack-card>b{margin:5px 0 11px;font-size:23px}.stack-variants{left:3%;top:14%}.stack-killer{left:29%;top:17%}.stack-solduku{left:55%;top:13%}
-.real-preview{width:100%;font-style:normal;color:var(--ink)}.preview-label{display:flex;justify-content:space-between;margin-bottom:6px;font:700 7px var(--font-mono);letter-spacing:.03em}.preview-label b{font-size:7px}.real-board{aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--ink);background:#fffdfa}.real-board i{position:relative;display:grid;place-items:center;border-right:1px solid rgba(23,39,61,.18);border-bottom:1px solid rgba(23,39,61,.18);font:700 7px var(--font-mono);font-style:normal}.real-board i:nth-child(3n){border-right-color:var(--ink)}.real-board i:nth-child(n+19):nth-child(-n+27),.real-board i:nth-child(n+46):nth-child(-n+54){border-bottom-color:var(--ink)}
+.real-preview{width:100%;font-style:normal;color:var(--ink)}.preview-label{display:flex;justify-content:space-between;margin-bottom:6px;font:700 7px var(--font-mono);letter-spacing:.03em}.preview-label b{font-size:7px}.real-board{aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);grid-auto-rows:1fr;border:2px solid var(--ink);background:#fffdfa}.real-board i{position:relative;display:grid;place-items:center;border-right:1px solid rgba(23,39,61,.18);border-bottom:1px solid rgba(23,39,61,.18);font:700 7px var(--font-mono);font-style:normal}.real-board:not(.kakuro-real) i:nth-child(3n){border-right-color:var(--ink)}.real-board:not(.kakuro-real) i:nth-child(n+19):nth-child(-n+27),.real-board:not(.kakuro-real) i:nth-child(n+46):nth-child(-n+54){border-bottom-color:var(--ink)}
 
 .killer-real i[data-sum]:not([data-sum=""]):after{content:attr(data-sum);position:absolute;left:1px;top:0;font:700 5px var(--font-mono);background:#fffdfa;line-height:1}.preview-bottom{display:flex;justify-content:space-between;gap:3px;margin-top:6px;color:var(--muted);font:650 6px var(--font-mono)}
 .solduku-scene{position:relative;padding-bottom:67px}.solduku-real{width:78%;background:#faf9f5}.solduku-real i.given{background:#dfe5e6}.freecell{position:absolute;right:0;top:0;display:grid;gap:3px}.freecell i{width:34px;height:43px;border:1px solid var(--ink);border-radius:3px;background:#fff;position:relative;display:grid;place-items:center;line-height:.8;text-align:center;font-style:normal;box-shadow:2px 3px 5px rgba(23,39,61,.14)}.drawpile{position:absolute;right:0;bottom:68px;width:34px;height:47px;display:grid;place-items:center;background:var(--ink);color:white;border:2px solid white;outline:1px solid var(--ink);font:700 8px var(--font-mono)}.real-hand{position:absolute;left:0;bottom:0;display:flex;align-items:flex-end}.real-hand i{width:48px;height:65px;background:#fff;border:1px solid var(--ink);border-radius:4px;position:relative;display:grid;place-items:center;line-height:.8;text-align:center;font-style:normal;margin-right:-7px;box-shadow:3px 5px 8px rgba(23,39,61,.2);transform:rotate(-5deg);transform-origin:bottom center}.card-index{position:absolute;z-index:2;left:4px;top:4px;display:grid;line-height:.68;text-align:center}.card-index b{font:800 11px var(--font-mono)}.card-index em{font:400 8px Georgia,serif;font-style:normal}.card-index-bottom{left:auto;top:auto;right:4px;bottom:4px;transform:rotate(180deg)}.pip-field{width:63%;height:67%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center}.pip-field em{font:400 11px Georgia,serif;font-style:normal;line-height:1}.pip-field em:nth-child(n+6){transform:rotate(180deg)}.real-hand i.heart,.real-hand i.diamond{color:#ba4038}.real-hand i:nth-child(2){transform:translateY(-4px) rotate(-1deg)}.real-hand i:nth-child(3){transform:translateY(-2px) rotate(3deg)}.real-hand i.joker{padding:5px;background:#efc44f;transform:rotate(7deg)}.real-hand i.joker span{margin-top:5px;font:800 5px var(--font-mono);letter-spacing:.08em}
@@ -133,6 +133,13 @@ footer{display:block;min-height:0;padding-top:36px;padding-bottom:36px}
    the collection, each as a wide card rather than a cell in the two-up grid:
    board on one side, copy on the other. The accent class is the one the data
    carries, so a new game here needs no new rule. */
+/* Sits at the right-hand end of the filter row: the filters choose between the
+   sudoku games, this one leaves them for the section below. A link, not a
+   filter button, because it goes somewhere rather than narrowing the grid. */
+.filters .filter-jump{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid var(--ink);border-radius:30px;color:var(--ink);font-size:13px;font-weight:650;text-decoration:none}
+.filters .filter-jump:hover,.filters .filter-jump:focus-visible{background:var(--ink);color:#fff;outline:0}
+@media(max-width:680px){.filters .filter-jump{margin-left:0}}
+
 .other-games{scroll-margin-top:70px;padding:0 clamp(24px,5vw,78px) 120px}
 .feature-card{scroll-margin-top:92px;margin-top:46px;border-top:5px solid var(--coral);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(20px,4vw,56px);overflow:hidden}
 .feature-card.green{background:#dfe8e0;border-color:#5d8768}
@@ -143,14 +150,24 @@ footer{display:block;min-height:0;padding-top:36px;padding-bottom:36px}
 .feature-card .card-copy>p:not(.eyebrow){min-height:0;max-width:54ch;font-size:15px}
 @media(max-width:860px){.feature-card{grid-template-columns:1fr}.feature-card .compact{margin:34px auto 4px}.feature-card .card-copy{padding:0 28px 30px}}
 @media(max-width:680px){.other-games{padding-bottom:84px}.feature-card{margin-top:34px}}
-.kakuro-real i{border-right-color:rgba(23,39,61,.18)}
-.kakuro-real i:nth-child(3n){border-right-color:rgba(23,39,61,.18)}
-.kakuro-real i:nth-child(n+19):nth-child(-n+27),.kakuro-real i:nth-child(n+46):nth-child(-n+54){border-bottom-color:rgba(23,39,61,.18)}
+/* A medium board, 12 wide. Kakuro has no 3x3 boxes, so the sudoku box rules
+   above exclude this board rather than being reset here — they are written
+   against a 9-wide grid and would draw lines in the wrong places.
+
+   The grid is drawn the way the game itself draws it (.board in kakuro's
+   style.css): a 1px gap over a rule-coloured ground, with each cell painting
+   its own background. Every cell is then outlined, the black clue squares
+   included — which a border on the cell cannot do, because a dark border on a
+   dark cell is invisible, and the black half of the board loses its grid. */
+.kakuro-real{grid-template-columns:repeat(12,1fr);gap:1px;background:rgba(23,39,61,.3)}
+.kakuro-real i{border:0;background:#fffdfa}
 .kakuro-real i.blk{background:var(--ink)}
 .kakuro-real i.clued:after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - .45px),rgba(255,253,250,.5) calc(50% - .45px),rgba(255,253,250,.5) calc(50% + .45px),transparent calc(50% + .45px))}
-.kakuro-real i.clued b,.kakuro-real i.clued em{position:absolute;color:#fffdfa;font:700 5px var(--font-mono);font-style:normal;line-height:1}
+/* Cells are a third smaller on a 12-wide board than a 9-wide one, so the two
+   totals in each clue square come down with them. */
+.kakuro-real i.clued b,.kakuro-real i.clued em{position:absolute;color:#fffdfa;font:700 4px var(--font-mono);font-style:normal;line-height:1}
 .kakuro-real i.clued b{top:1px;right:1px}
 .kakuro-real i.clued em{bottom:1px;left:1px}
 .kakuro-real i.given{background:#edf0eb;color:#17273d}
-.compact .kakuro-real i.clued b,.compact .kakuro-real i.clued em{font-size:6px}
-@media(max-width:680px){.kakuro-real i.clued b,.kakuro-real i.clued em{font-size:4px}}
+.compact .kakuro-real i.clued b,.compact .kakuro-real i.clued em{font-size:5px}
+@media(max-width:680px){.kakuro-real i.clued b,.kakuro-real i.clued em{font-size:3px}}

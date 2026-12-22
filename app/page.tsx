@@ -31,11 +31,11 @@ const jigsawColour=[0,1,0,1,2,3,0,3,0];
 const killerCage=[11,21,21,2,2,18,18,18,4,11,11,21,2,2,2,25,18,4,20,20,5,1,1,2,25,19,4,6,6,5,5,1,23,25,19,4,6,9,12,12,17,23,15,15,4,6,9,12,12,17,23,7,7,4,8,8,12,0,0,10,10,7,16,22,8,14,14,14,10,24,24,16,22,22,13,13,3,3,3,3,3];
 const killerSum=[17,14,0,30,0,19,0,0,26,0,0,0,0,0,0,17,0,0,7,0,14,14,0,0,0,12,0,21,0,0,0,0,17,0,0,0,0,15,20,0,11,0,9,0,0,0,0,0,0,0,0,14,0,0,16,0,0,9,0,9,0,0,17,12,0,17,0,0,0,13,0,0,0,0,14,0,21,0,0,0,0];
 const soldukuGivens=[0,6,5,0,0,0,0,8,3,0,0,0,0,0,0,0,0,4,0,0,0,0,0,8,0,9,0,2,0,8,0,0,0,0,0,0,5,0,0,2,0,0,7,0,0,0,1,0,0,4,0,0,0,0,1,0,7,0,0,9,8,0,0,4,8,0,5,0,3,1,0,0,0,0,0,0,0,6,0,0,0];
-// KAS1-1, the first white belt on Kakuro's 9x9, straight from its generator:
+// KAM4-1, a medium 12x12 at the fourth belt, straight from Kakuro's generator:
 // "#" is a plain black square, "across,down" a clue cell carrying one or both
-// totals, "" an empty answer cell and a digit one already written in. The 23
+// totals, "" an empty answer cell and a digit one already written in. The 10
 // across is filled in as a player would have it, the rest left to solve.
-const kakuroBoard=["#","#","#",",10",",15",",9","#",",10",",11","#",",8","23,7","8","9","6","4,14","","","44,","","","","","","","","","3,","","","#",",17","4,9","","","#","#","#",",19","23,14","","","","","#","#","17,","","","","","#",",14",",4","#","5,13","","",",14",",5","12,17","","","38,","","","","","","","","","17,","","","20,","","","","#","#"];
+const kakuroBoard=["#",",12",",34","#","#",",13",",7",",20",",7","#",",10",",26","14,","","","#","15,10","","","","","4,4","","","11,","","","37,3","","","","","","","","","#","19,","","","","8,","","","10,26","1","3","6","#","7,15","","",",13",",16","14,","","","10,3","","","13,","","","9,12","","","#","3,5","","",",35",",5","22,","","","","","","17,","","","","","","#",",28","11,19","","",",20","10,","","","13,4","","","16,","","","8,4","","",",13","#","6,12","","","#","17,","","","","3,3","","","9,11","","","",",13","41,","","","","","","","","","16,","","","6,","","","22,","","","","","#","12,","",""];
 
 // The sudoku family: four ways to play the same underlying game, so they share
 // one grid and one filter row.
@@ -85,7 +85,7 @@ function PlayingCard({rank,suit,className=""}:{rank:string;suit:string;className
 function GamePreview({game,compact=false}:{game:(typeof games)[number];compact?:boolean}){
   if(game.id==="killer") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>K6-104</span><b>★★★★★☆</b></div><div className="real-board killer-real">{killerCage.map((_,i)=><i key={i} className={edges(killerCage,i)} data-sum={killerSum[i]||""}></i>)}</div><div className="preview-bottom"><span>Undo</span><span>Hint</span><span>Sum</span></div></div>;
   if(game.id==="solduku") {const cardsOnDisplay=5;const cardsInDrawPile=Math.max(0,soldukuGivens.filter(n=>!n).length-cardsOnDisplay);return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>DEAL 3-18</span><b>1,240 PTS</b></div><div className="solduku-scene"><div className="real-board solduku-real">{soldukuGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="freecell"><PlayingCard rank="3" suit="♣" className="club"/></div><div className="drawpile"><b>{cardsInDrawPile}</b></div><div className="real-hand"><PlayingCard rank="2" suit="♠" className="spade"/><PlayingCard rank="4" suit="♥" className="heart"/><PlayingCard rank="5" suit="♦" className="diamond"/><i className="joker"><span className="joker-index">JOKER</span><img src="joker-jester.png" alt=""/><span className="joker-ribbon">WILD</span><span className="joker-index joker-index-bottom">JOKER</span></i></div></div></div>}
-  if(game.id==="kakuro") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>KAS1-1</span><b>★☆☆☆☆☆</b></div><div className="real-board kakuro-real">{kakuroBoard.map((value,i)=><KakuroCell key={i} value={value}/>)}</div><div className="preview-bottom"><span>Table</span><span>Hint</span><span>Notes</span></div></div>;
+  if(game.id==="kakuro") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>KAM4-1</span><b>★★★★☆☆</b></div><div className="real-board kakuro-real">{kakuroBoard.map((value,i)=><KakuroCell key={i} value={value}/>)}</div><div className="preview-bottom"><span>Table</span><span>Hint</span><span>Notes</span></div></div>;
   if(game.id==="classic") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>S4-128</span><b>★★★★☆☆</b></div><div className="real-board classic-real">{classicGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="preview-bottom"><span>Classic 9×9</span><span>Hints</span><span>Notes</span></div></div>;
   return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>XJ5-27</span><b>X · Jigsaw</b></div><div className="real-board variant-real">{variantGivens.map((n,i)=><i key={i} className={`rg-${jigsawColour[jigsawRegions[i]]} ${edges(jigsawRegions,i)}${onDiagonal(i)?" diag":""}${n?" given":""}`}>{n||""}</i>)}</div><div className="preview-bottom"><span>X diagonals</span><span>Jigsaw</span><span>Unique</span></div></div>;
 }
@@ -114,7 +114,7 @@ export default function Home() {
   return <main>
     <header className="site-header" id="top">
       <a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a>
-      <nav aria-label="Main navigation"><a href="#games">All games</a><a href="#levels">Level guide</a><a href="#about">About</a></nav>
+      <nav aria-label="Main navigation"><a href="#games">Sudoku</a><a href="#other">Other games</a><a href="#levels">Level guide</a><a href="#about">About</a></nav>
       <a className="header-cta" href="#games">Choose a game</a>
     </header>
 
@@ -136,13 +136,13 @@ export default function Home() {
 
     <section className="collection" id="games">
       <div className="section-heading"><div><p className="kicker">The collection</p><h2>Pick your puzzle</h2></div><p>Every game works offline, remembers your progress, and lets you play from white belt through to 1st Dan—with a harder game always waiting.</p></div>
-      <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All games</button>{sudokuGames.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}</div>
+      <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All Sudoku</button>{sudokuGames.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}<a className="filter-jump" href="#other">Other number games <span aria-hidden="true">↓</span></a></div>
       <div className="game-grid">{visible.map((game,index)=><article className={`game-card ${game.accent}`} id={`game-${game.id}`} key={game.id}><div className="card-number">0{index+1}</div><MiniBoard game={game}/><div className="card-copy"><p className="eyebrow">{game.eyebrow}</p><h3>{game.title}</h3><p>{game.description}</p><LevelGuideLink/><div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div></div></article>)}</div>
       <div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>
     </section>
 
     <section className="other-games" id="other">
-      <div className="section-heading"><div><p className="kicker">Other number games</p><h2>More to solve.</h2></div><p>Different rules underneath, the same six-belt ladder. They play offline and remember where you left off, like everything else here.</p></div>
+      <div className="section-heading"><div><p className="kicker">Other number games</p><h2>More to solve.</h2></div><p>Puzzles with their own rules, graded on the same six belts.</p></div>
       {otherGames.map(game=><article className={`feature-card ${game.accent}`} id={`game-${game.id}`} key={game.id}>
         <MiniBoard game={game}/>
         <div className="card-copy">
