@@ -6,7 +6,7 @@
 // taking shape". None of that had existed since the site became DanDoku, so the
 // suite could not load, let alone pass, and CI never ran it.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const SITE_URL = "https://dandoku.com";
@@ -115,19 +115,35 @@ test("every play link points at a game the manifest actually deploys", async () 
   // The workflow checks out, builds and assembles exactly the slugs in
   // games.json. A link to anything else is a 404 that nothing else catches:
   // lint, the build and the sub-path gate all pass regardless.
-  const linked = [];
-  for (const part of html.split('href="/').slice(1)) {
-    const seg = part.split("/")[0];
-    if (!seg || seg.includes('"') || seg.includes("?")) continue;
-    if (seg.startsWith("_")) continue; // framework assets, not game links
-    linked.push(seg);
-  }
+  // Only what a visitor can click: the icons in the head have addresses too.
+  const linked = [...html.matchAll(/<a\b[^>]*\bhref="\/([^/"?#]+)/g)].map(([, seg]) => seg);
   assert.ok(linked.length > 0, "expected the page to contain play links");
   for (const slug of new Set(linked)) {
     assert.ok(slugs.has(slug), `page links to /${slug}/ but games.json has no such slug`);
   }
   for (const slug of slugs) {
     assert.ok(linked.includes(slug), `games.json deploys /${slug}/ but nothing links to it`);
+  }
+});
+
+test("no empty advert space reaches a visitor", async () => {
+  const html = await (await render()).text();
+  assert.doesNotMatch(html, /Your message here|placeholder/i);
+});
+
+test("every icon the page names exists", async () => {
+  const html = await (await render()).text();
+  const named = [...html.matchAll(/<link\b[^>]*\brel="(?:icon|apple-touch-icon|manifest)"[^>]*>/g)]
+    .map(([tag]) => /\bhref="\/([^"?]+)/.exec(tag)?.[1]);
+  assert.deepEqual(
+    [...new Set(named)].sort(),
+    ["favicon.ico", "favicon.svg", "icons/apple-touch-icon.png", "manifest.webmanifest"],
+  );
+  const manifest = JSON.parse(
+    await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"),
+  );
+  for (const file of [...named, ...manifest.icons.map((icon) => icon.src)]) {
+    await access(new URL(`../public/${file}`, import.meta.url));
   }
 });
 

@@ -1,6 +1,6 @@
 # DanDoku
 
-The homepage for [DanDoku](https://thrd-gh.github.io/DanDoku/), a small collection of
+The homepage for [DanDoku](https://dandoku.com), a small collection of
 Sudoku variants and other number games. One page, no account, no tracking.
 
 The five games are served from this same domain, assembled into the site at
@@ -18,8 +18,9 @@ Classic and Variants are the same engine; the `?v=` query string selects the rul
 mix, so a card link that loses its query string silently sends players to the
 wrong game. A test covers this.
 
-Each game repo also still publishes its own standalone Pages site, so the old
-`thrd-gh.github.io/<repo>/` links keep working.
+Each game repo also still publishes its own Pages site. Those old addresses,
+`thrd-gh.github.io/<repo>/`, send the player on to this one and bring the saved
+games along.
 
 ## Prerequisites
 
@@ -38,8 +39,8 @@ The site is a static snapshot deployed to GitHub Pages.
 
 1. `npm run build` produces the vinext build in `dist/`.
 2. `npm run build:pages` starts the production server, snapshots the rendered
-   HTML into `static-site/`, rewrites root-relative asset paths onto the
-   base path derived from `SITE_URL`, and verifies the result before writing it.
+   HTML into `static-site/`, makes the asset paths relative, and checks the
+   result.
 3. The workflow then clones each game listed in [`games.json`](games.json),
    builds it, and copies its `dist` into `static-site/<slug>/`.
 4. `.github/workflows/pages.yml` runs all of the above on every push to `main`
@@ -160,7 +161,10 @@ certificate.
 
 - `app/` holds the entire site: `page.tsx` (markup and game data), `globals.css`,
   `layout.tsx` (metadata and `SITE_URL`)
-- `scripts/build-pages.mjs`: snapshot builder
+- `public/`: the site's icons, its web app manifest, and pictures. Every icon is
+  drawn from `favicon.svg`; replace them all together
+- `scripts/build-pages.mjs`: snapshot builder, also writes `404.html`, which
+  sends a game's address typed with capital letters on to the game
 - `games.json`: which games are deployed, and from which ref
 - `scripts/write-build-info.mjs`: records the commits a deploy was built from
 - `static-site/`: generated snapshot with the games assembled in; not

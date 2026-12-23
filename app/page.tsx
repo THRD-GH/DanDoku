@@ -94,7 +94,7 @@ function PlayingCard({rank,suit,className=""}:{rank:string;suit:string;className
 function GamePreview({game,compact=false}:{game:(typeof games)[number];compact?:boolean}){
   if(game.id==="killer") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>K6-104</span><b>★★★★★☆</b></div><div className="real-board killer-real">{killerCage.map((_,i)=><i key={i} className={`${edges(killerCage,i)}${killerGiven[i]?" given":""}`} data-sum={killerSum[i]||""}>{killerGiven[i]}</i>)}</div><div className="preview-bottom"><span>Undo</span><span>Hint</span><span>Sum</span></div></div>;
   if(game.id==="solduku") {const cardsOnDisplay=5;const cardsInDrawPile=Math.max(0,soldukuGivens.filter(n=>!n).length-cardsOnDisplay);return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>DEAL 3-18</span><b>1,240 PTS</b></div><div className="solduku-scene"><div className="real-board solduku-real">{soldukuGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="freecell"><PlayingCard rank="3" suit="♣" className="club"/></div><div className="drawpile"><b>{cardsInDrawPile}</b></div><div className="real-hand"><PlayingCard rank="2" suit="♠" className="spade"/><PlayingCard rank="4" suit="♥" className="heart"/><PlayingCard rank="5" suit="♦" className="diamond"/><i className="joker"><span className="joker-index">JOKER</span><img src="joker-jester.png" alt=""/><span className="joker-ribbon">WILD</span><span className="joker-index joker-index-bottom">JOKER</span></i></div></div></div>}
-  if(game.id==="kakuro") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>KAM4-1</span><b>★★★★☆☆</b></div><div className="real-board kakuro-real">{kakuroBoard.map((value,i)=><KakuroCell key={i} value={value}/>)}</div><div className="preview-bottom"><span>Table</span><span>Hint</span><span>Notes</span></div></div>;
+  if(game.id==="kakuro") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>KAM4-1</span><b>★★★★☆☆</b></div><div className="real-board kakuro-real">{kakuroBoard.map((value,i)=><KakuroCell key={i} value={value}/>)}</div><div className="preview-bottom"><span>Table</span><span>Hint</span><span>Marks</span></div></div>;
   if(game.id==="classic") return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>S4-128</span><b>★★★★☆☆</b></div><div className="real-board classic-real">{classicGivens.map((n,i)=><i key={i} className={n?"given":""}>{n||""}</i>)}</div><div className="preview-bottom"><span>Classic 9×9</span><span>Hints</span><span>Notes</span></div></div>;
   return <div className={`real-preview ${compact?"compact":""}`} aria-hidden="true"><div className="preview-label"><span>XJ5-27</span><b>X · Jigsaw</b></div><div className="real-board variant-real">{variantGivens.map((n,i)=><i key={i} className={`rg-${jigsawColour[jigsawRegions[i]]} ${edges(jigsawRegions,i)}${onDiagonal(i)?" diag":""}${n?" given":""}`}>{n||""}</i>)}</div><div className="preview-bottom"><span>X diagonals</span><span>Jigsaw</span><span>Unique</span></div></div>;
 }
@@ -110,6 +110,9 @@ const beltRanks=[
 ];
 function LevelGuideLink(){return <a className="level-guide-link" href="#levels"><span><b>View level guide</b><small>White belt through to 1st Dan</small></span><em aria-hidden="true">↓</em></a>}
 
+// There are no adverts yet, so the two spaces for them stay off the page: a
+// visitor should not see an empty box. Set this to true to see where they go.
+const SHOW_AD_SPACES=false;
 function AdPlaceholder({format,className=""}:{format:string;className?:string}){
   return <aside className={`ad-placeholder ${className}`} aria-label={`Advertisement placeholder, ${format}`}>
     <div className="ad-copy"><span>Advertisement</span><b>Your message here</b><small>{format} placeholder</small></div>
@@ -142,15 +145,15 @@ export default function Home() {
       </div>
     </section>
 
-    <section className="quick-strip" aria-label="Collection summary"><span><b>{games.length}</b> ways to play</span><span><b>{beltRanks.length}</b> ranks · White belt through to 1st Dan</span><span><b>✓</b> always a harder game</span></section>
+    <section className="quick-strip" aria-label="Collection summary"><span><b>{games.length}</b> ways to play</span><span><b>{beltRanks.length}</b> ranks · White belt through to 1st Dan</span><span><b>✓</b> free to play</span></section>
 
-    <div className="ad-wrap ad-leaderboard"><AdPlaceholder format="970 × 90"/></div>
+    {SHOW_AD_SPACES&&<div className="ad-wrap ad-leaderboard"><AdPlaceholder format="970 × 90"/></div>}
 
     <section className="collection" id="games">
       <div className="section-heading"><div><p className="kicker">The collection</p><h2>Pick your puzzle</h2></div><p>Every game plays offline and keeps your place. Each one runs from white belt to 1st Dan.</p></div>
       <div className="filters" aria-label="Filter games"><button className={active==="all"?"active":""} aria-pressed={active==="all"} onClick={()=>setActive("all")}>All Sudoku</button>{sudokuGames.map(game=><button key={game.id} className={active===game.id?"active":""} aria-pressed={active===game.id} onClick={()=>setActive(game.id)}>{game.title}</button>)}<a className="filter-jump" href="#other">Other number games <span aria-hidden="true">↓</span></a></div>
       <div className="game-grid">{visible.map(game=><article className={`game-card ${game.accent}`} id={`game-${game.id}`} key={game.id}><div className="card-number">{numberOf(game)}</div><MiniBoard game={game}/><div className="card-copy"><p className="eyebrow">{game.eyebrow}</p><h3>{game.title}</h3><p>{game.description}</p><LevelGuideLink/><div className="card-foot"><span>{game.meta}</span><a className="play-now" href={game.url} aria-label={`Play ${game.title}`}>Play now <b>↗</b></a></div></div></article>)}</div>
-      <div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>
+      {SHOW_AD_SPACES&&<div className="ad-wrap ad-native"><AdPlaceholder format="Responsive native banner"/></div>}
     </section>
 
     <section className="other-games" id="other">
@@ -170,15 +173,15 @@ export default function Home() {
     </section>
 
     <section className="levels" id="levels">
-      <div className="levels-heading"><div><p className="kicker">The level system</p><h2>White belt through<br/>to 1st Dan.</h2></div><p>Every game has the same six-step difficulty ladder. The guide keeps the Kyū rank names so you can see exactly where each belt sits. Move up when you want to; there is always a harder one.</p></div>
+      <div className="levels-heading"><div><p className="kicker">The level system</p><h2>White belt through<br/>to 1st Dan.</h2></div><p>Every game has the same six-step difficulty ladder. The guide keeps the Kyū rank names so you can see exactly where each belt sits. Move up whenever you like.</p></div>
       <div className="level-grid">{beltRanks.map((belt,index)=><article className="level-rank" key={belt.rank}><i className={`level-colour belt-${index}`} aria-hidden="true"/><span>{belt.colour}</span><b>{belt.rank}</b><small>{belt.note}</small></article>)}</div>
       <a className="levels-play-link" href="#games">Choose a game <span>↑</span></a>
     </section>
 
-    <section className="about" id="about"><div><p className="kicker">In every game</p><h2>Find your level.<br/>Earn your Dan.</h2></div><div className="about-list"><p><b>Six belts</b><span>The same ladder in every game, from white belt to 1st Dan.</span></p><p><b>Hints that explain</b><span>Each one names the technique and shows the reasoning.</span></p><p><b>Progress saved</b><span>Every unfinished puzzle waits exactly where you left it.</span></p></div></section>
+    <section className="about" id="about"><div><p className="kicker">In every game</p><h2>Find your level.<br/>Earn your Dan.</h2></div><div className="about-list"><p><b>Six belts</b><span>The same ladder in every game, from white belt to 1st Dan.</span></p><p><b>Hints that explain</b><span>Each one names the technique and shows the reasoning.</span></p><p><b>Progress saved</b><span>Stop half way and carry on later, on the same device.</span></p></div></section>
     <footer>
       <div className="footer-main"><a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a><p>Classic · Variants · Killer Sudoku · Solduku · Kakuro</p><span suppressHydrationWarning>© {new Date().getFullYear()}</span></div>
-      <p className="privacy-note"><b>No tracking.</b> DanDoku does not collect personal data, run analytics or use tracking cookies. Your game progress stays on your device. Any advert spaces shown are placeholders only.</p>
+      <p className="privacy-note"><b>No tracking.</b> DanDoku does not collect personal data, run analytics or use tracking cookies. Your game progress stays on your device.</p>
     </footer>
   </main>;
 }

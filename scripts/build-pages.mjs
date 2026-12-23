@@ -97,7 +97,9 @@ html = html
   .replaceAll('href="/_next/', 'href="./_next/')
   .replaceAll('src="/_next/', 'src="./_next/')
   .replaceAll('url(/_next/', "url(./_next/")
-  .replaceAll('href="/favicon.svg"', 'href="./favicon.svg"');
+  .replaceAll('href="/favicon.', 'href="./favicon.')
+  .replaceAll('href="/icons/', 'href="./icons/')
+  .replaceAll('href="/manifest.webmanifest"', 'href="./manifest.webmanifest"');
 
 // vinext emits a few Cloudflare-Workers build artifacts into dist/client that
 // GitHub Pages has no use for. _headers in particular is a Cloudflare Pages and
@@ -123,6 +125,10 @@ if (!hostname.endsWith("github.io")) {
 // GitHub Pages serves 404.html for any unmatched path. Without one, a visitor
 // who mistypes a URL gets GitHub's own error page, which says nothing about
 // this site and offers no way back into it.
+//
+// GitHub Pages tells capital letters apart, so /Kakuro/ is not /kakuro/. The
+// page sends anyone who typed a game's name that way on to the game, with the
+// rest of the address left as it is.
 const notFound = `<!doctype html>
 <html lang="en">
 <head>
@@ -131,6 +137,13 @@ const notFound = `<!doctype html>
 <title>Page not found · DanDoku</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg">
+<script>
+(() => {
+  const [, name, ...rest] = location.pathname.split("/");
+  const game = ${JSON.stringify(games.map((game) => game.slug))}.find((slug) => slug === name.toLowerCase());
+  if (game && game !== name) location.replace("/" + [game, ...(rest.length ? rest : [""])].join("/") + location.search + location.hash);
+})();
+</script>
 <style>
 :root{--ink:#17273d;--coral:#f06951;--night:#111c2b}
 *{box-sizing:border-box}
@@ -144,9 +157,9 @@ p{margin:0 0 30px;color:#b8c2cf}
 .links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 a{padding:13px 18px;border:1px solid rgba(255,255,255,.35);border-radius:4px;
 color:#fff;text-decoration:none;font-size:13px;font-weight:700}
-a.primary{background:var(--coral);border-color:var(--coral)}
+a.primary{background:var(--coral);border-color:var(--coral);color:var(--night)}
 a:hover{background:rgba(255,255,255,.12)}
-a.primary:hover{background:#e2543b}
+a.primary:hover{background:#f5816c}
 </style>
 </head>
 <body>
@@ -196,6 +209,10 @@ for (const junk of ["_headers", ".assetsignore", "vinext-client-entry-manifest.j
   if (existsSync(path.join(output, junk))) problems.push(`build artifact ${junk} leaked into the published site`);
 }
 if (!html.includes(`${SITE_URL}/og.jpg`)) problems.push(`og:image does not point at ${SITE_URL}/og.jpg`);
+for (const file of ["favicon.svg", "favicon.ico", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"]) {
+  if (!existsSync(path.join(output, file))) problems.push(`${file} is missing from the published site`);
+}
+if (!html.includes('href="./icons/apple-touch-icon.png"')) problems.push("the page does not name its icon for a phone's home screen");
 if (html.includes("localhost")) problems.push("snapshot still contains a localhost URL");
 // Assets must be relative, so the page runs wherever it is served. Either
 // mistake, a root-absolute path or a base-path prefix that does not exist on
