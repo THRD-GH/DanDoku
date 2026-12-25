@@ -21,16 +21,15 @@ permissions:
   pages: write
   id-token: write
 
-# Never cancel a deploy in flight. With a 15-minute schedule, cancel-in-progress
-# would let a routine tick kill a deploy triggered by a push; queueing is the
-# right trade for a job whose last step publishes the live site.
+# Never cancel a deploy in flight: the daily run could stop one that a push has
+# started. They queue instead, because the last step publishes the live site.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   # Cheap no-credential poll, schedule only: roughly ten seconds, so a day with
-  # no game changes costs that instead of a full rebuild of three games.
+  # no changes costs that instead of a full build of the site and every game.
   check:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -38,17 +37,14 @@ jobs:
       changed: ${{ steps.compare.outputs.changed }}
       fingerprint: ${{ steps.compare.outputs.want }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: compare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          want="${{ github.sha }}"
-          while read -r slug repo ref; do
-            [ -n "$slug" ] || continue
-            sha=$(git ls-remote "https://github.com/$repo.git" "$ref" | cut -f1 | head -1)
-            [ -n "$sha" ] || { echo "::error::could not resolve $repo@$ref"; exit 1; }
-            want="$want-$sha"
-          done < <(node -pe 'require("./games.json").map(g=>[g.slug,g.repo,g.ref].join(" ")).join("\n")')
+          node scripts/choose-games.mjs chosen.txt
+          want="${{ github.sha }}$(awk '{ printf "-%s", $3 }' chosen.txt)"
 
           have=$(curl -fsS --max-time 20 https://dandoku.com/build-info.json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).fingerprint||""))}catch{process.stdout.write("")}})' 2>/dev/null || true)
 
@@ -75,22 +71,31 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # games.json is the single source of truth for which games are deployed
-      # and where. Cloning from it here, rather than hardcoding repositories in
-      # this file, is what keeps the site's links, the assembled directories and
-      # the change poll from drifting apart.
-      - name: Clone the games
+      # and where. Reading it here, rather than hardcoding repositories in this
+      # file, is what keeps the site's links, the assembled directories and the
+      # change poll from drifting apart.
+      #
+      # A game whose tests failed stays as it is on the site. If they are still
+      # running, this waits for them.
+      - name: Choose the games
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/choose-games.mjs chosen.txt
+
+      - name: Fetch the games
         run: |
           set -euo pipefail
-          while read -r slug repo ref; do
-            [ -n "$slug" ] || continue
-            echo "cloning $repo@$ref -> games/$slug"
-            git clone --depth 1 --branch "$ref" "https://github.com/$repo.git" "games/$slug"
-          done < <(node -pe 'require("./games.json").map(g=>[g.slug,g.repo,g.ref].join(" ")).join("\n")')
+          while read -r slug repo commit; do
+            echo "fetching $repo at $commit -> games/$slug"
+            git init --quiet "games/$slug"
+            git -C "games/$slug" fetch --quiet --depth 1 "https://github.com/$repo.git" "$commit"
+            git -C "games/$slug" checkout --quiet --detach FETCH_HEAD
+          done < chosen.txt
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -149,9 +154,9 @@ jobs:
             echo "::warning::fingerprint differs from the poll expectation (a game moved mid-build); next tick will rebuild"
           fi
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: static-site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

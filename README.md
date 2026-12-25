@@ -39,16 +39,17 @@ The site is a static snapshot deployed to GitHub Pages.
 
 1. `npm run build` produces the vinext build in `dist/`.
 2. `npm run build:pages` starts the production server, snapshots the rendered
-   HTML into `static-site/`, makes the asset paths relative, and checks the
-   result.
-3. The workflow then clones each game listed in [`games.json`](games.json),
-   builds it, and copies its `dist` into `static-site/<slug>/`.
+   HTML into `static-site/`, makes the asset paths relative, writes the worker
+   that opens the page without a connection, and checks the result.
+3. The workflow fetches each game listed in [`games.json`](games.json), builds
+   it, and copies its `dist` into `static-site/<slug>/`.
 4. `.github/workflows/pages.yml` runs all of the above on every push to `main`
-   and deploys what it just built.
+   and deploys what it just built. Editing `app/` is enough.
 
-CI builds the snapshot rather than deploying the committed copy of
-`static-site/`, so editing `app/` is enough; the snapshot in the repo is only a
-build artifact.
+A game goes on the site only if its tests passed. They run in the game's own
+repository after every push, in a workflow called `test.yml`. If they failed, the
+site keeps the version it has and the run says so in a warning. If they are still
+running, the deploy waits for them.
 
 ## games.json
 
@@ -64,7 +65,7 @@ deployed and where:
 ]
 ```
 
-The deploy clones from it, assembles from it, and polls it for changes;
+The deploy fetches from it, assembles from it, and polls it for changes;
 `app/page.tsx` builds its play links from it, keyed on `repo`, the stable
 identifier, so renaming a `slug` moves the deployed path and the links to it
 together. A test asserts that every link on the page points at a slug the
@@ -88,7 +89,9 @@ relative, so its `dist/` runs from any sub-path unchanged. The service workers
 register as `` `${base}sw.js` `` with `{ scope: base }`, so each scopes to its own
 directory rather than taking over the domain, and each game namespaces its
 storage (`sv:v1:`, `sd:v1:`, `ks:v1:`, `kk:v1:`) and prunes only its own prefix, so
-sharing one origin is safe.
+sharing one origin is safe. The home page has a worker from the same
+[dandoku-kit](https://github.com/THRD-GH/dandoku-kit), with the prefix `dd`. Its
+scope is the whole domain, but it only ever answers for the home page.
 
 The workflow fails the build if a game's `index.html` starts requesting
 root-absolute assets, since those would 404 under a sub-path.
@@ -101,9 +104,9 @@ polls itself once a day, and **no secrets exist anywhere**:
 
 1. Each deploy writes `build-info.json` into the site, recording the commit of
    this repo and of each game it was built from, plus a combined `fingerprint`.
-2. A scheduled `check` job reads the current head of each game in `games.json`
-   with `git ls-remote`, since public repos need no credentials, and compares the
-   result against the `fingerprint` published at
+2. A scheduled `check` job asks GitHub for the current head of each game in
+   `games.json` and for the result of its tests, which are public, and compares
+   the commits it would take against the `fingerprint` published at
    [`/build-info.json`](https://dandoku.com/build-info.json).
 3. If they match, nothing has moved and the deploy is skipped. If they differ,
    or the file is missing or unreadable, it rebuilds.
@@ -163,10 +166,16 @@ certificate.
   `layout.tsx` (metadata and `SITE_URL`)
 - `public/`: the site's icons, its web app manifest, and pictures. Every icon is
   drawn from `favicon.svg`; replace them all together
+- `public/link-cards/`: the picture that comes with a shared link to a game.
+  `scripts/link-cards.mjs` draws them from the cards on the home page; run it when
+  a card changes or a game joins
 - `scripts/build-pages.mjs`: snapshot builder, also writes `404.html`, which
   sends a game's address typed with capital letters on to the game
 - `games.json`: which games are deployed, and from which ref
+- `scripts/choose-games.mjs`: which commit of each game a deploy takes
 - `scripts/write-build-info.mjs`: records the commits a deploy was built from
+- `tools/kit/`: files from dandoku-kit, as `kit.lock.json` lists them. Change them
+  there, not here
 - `static-site/`: generated snapshot with the games assembled in; not
   committed, rebuilt by CI on every deploy
 - `worker/`: Cloudflare Worker entry used by the vinext build
