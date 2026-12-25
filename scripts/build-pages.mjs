@@ -8,8 +8,10 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { writeServiceWorker } from "../tools/kit/service-worker.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const output = path.join(root, "static-site");
@@ -93,7 +95,11 @@ await cp(path.join(root, "dist", "client"), output, { recursive: true });
 // itself, so this holds at any depth. Metadata URLs stay absolute: og:image and
 // canonical have to be, and 404.html is served for arbitrary paths, so its
 // links must keep pointing at the domain root.
+//
+// The deploymentId in next.config.ts puts "?dpl=" on the two fonts the page asks for
+// first, but not on the same fonts in its styles, so they would be fetched twice.
 html = html
+  .replaceAll("?dpl=dandoku", "")
   .replaceAll('href="/_next/', 'href="./_next/')
   .replaceAll('src="/_next/', 'src="./_next/')
   .replaceAll('url(/_next/', "url(./_next/")
@@ -192,7 +198,6 @@ await writeFile(
 );
 console.log(`wrote 404.html, robots.txt and sitemap.xml (${urls.length} urls)`);
 
-
 // The chunks carry root-absolute asset references too, for the assets they
 // pull in at runtime. Make those relative on the same reasoning.
 const chunkDir = path.join(output, "_next", "static", "chunks");
@@ -203,8 +208,28 @@ for (const name of await readdir(chunkDir)) {
   await writeFile(file, source.replaceAll('"/_next/', '"./_next/').replaceAll("'/_next/", "'./_next/"));
 }
 
+// The page opens without a connection, like the games, and with the worker they have
+// from dandoku-kit. The worker keeps every file of the folder it is written for, so
+// that folder is a copy without what only other programs read. The games come into
+// static-site/ later and look after themselves: a browser gives /killer/ to Killer's
+// worker, and this one answers for the home page alone.
+const FOR_OTHERS = /^(404\.html|CNAME|robots\.txt|sitemap\.xml|og\.jpg|link-cards)$/;
+const kept = await mkdtemp(path.join(tmpdir(), "dandoku-home-"));
+try {
+  await cp(output, kept, { recursive: true, filter: (file) => !FOR_OTHERS.test(path.relative(output, file)) });
+  writeServiceWorker({ prefix: "dd", dist: kept });
+  await cp(path.join(kept, "sw.js"), path.join(output, "sw.js"));
+} finally {
+  await rm(kept, { recursive: true, force: true });
+}
+
 // Fail loudly rather than shipping a snapshot that points at the wrong origin.
 const problems = [];
+// Every game's page names a picture for when a link to it is shared.
+for (const { slug } of games) {
+  if (!existsSync(path.join(output, "link-cards", `${slug}.jpg`))) problems.push(`link-cards/${slug}.jpg is missing: draw it with scripts/link-cards.mjs`);
+}
+if (html.includes("dpl=")) problems.push("the page still asks for files with ?dpl=, and would fetch them twice");
 for (const junk of ["_headers", ".assetsignore", "vinext-client-entry-manifest.json", ".vite"]) {
   if (existsSync(path.join(output, junk))) problems.push(`build artifact ${junk} leaked into the published site`);
 }

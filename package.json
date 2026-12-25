@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vinext dev",
-    "build": "vinext build",
+    "build": "node tools/kit/kit.ts check && vinext build",
     "build:pages": "node scripts/build-pages.mjs",
     "start": "vinext start",
     "test": "node --test \"tests/**/*.test.mjs\"",

@@ -1,0 +1,3 @@
+# The same line endings on Windows as on GitHub. tools/kit/kit.ts checks its files
+# byte by byte.
+* text=auto eol=lf

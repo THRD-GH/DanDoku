@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import gameManifest from "../games.json";
 
 // games.json is the single source of truth for where each game is deployed.
@@ -126,6 +126,9 @@ export default function Home() {
   // Its own state, so filtering one section leaves the other as it was.
   const [activeOther,setActiveOther]=useState("all");
   const visibleOther=otherGames.filter(game=>activeOther==="all"||game.id===activeOther);
+  // Keeps the page on the device, so that it opens without a connection as the games do.
+  // Only the published page has the worker: scripts/build-pages.mjs writes it.
+  useEffect(()=>{if(process.env.NODE_ENV==="production")navigator.serviceWorker?.register("./sw.js").catch(()=>{})},[]);
   return <main>
     <header className="site-header" id="top">
       <a className="wordmark" href="#top" aria-label="DanDoku home"><span className="word-dan">Dan</span><span className="word-doku">Doku</span></a>
